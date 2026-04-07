@@ -29,6 +29,8 @@ pub enum ProviderChoice {
     Opencode,
     #[value(alias = "opencodego")]
     OpencodeGo,
+    #[value(alias = "cpamc")]
+    Cpamc,
     #[value(alias = "z.ai", alias = "z-ai", alias = "zai-coding")]
     Zai,
     #[value(
@@ -127,6 +129,7 @@ impl ProviderChoice {
             Self::Cerebras => "cerebras",
             Self::AlibabaCodingPlan => "alibaba-coding-plan",
             Self::OpenaiCompatible => "openai-compatible",
+            Self::Cpamc => "cpamc",
             Self::Cursor => "cursor",
             Self::Copilot => "copilot",
             Self::Gemini => "gemini",
@@ -137,10 +140,11 @@ impl ProviderChoice {
     }
 }
 
-pub fn profile_for_choice(choice: &ProviderChoice) -> Option<OpenAiCompatibleProfile> {
-    match choice {
-        ProviderChoice::Opencode => Some(crate::provider_catalog::OPENCODE_PROFILE),
-        ProviderChoice::OpencodeGo => Some(crate::provider_catalog::OPENCODE_GO_PROFILE),
+    pub fn profile_for_choice(choice: &ProviderChoice) -> Option<OpenAiCompatibleProfile> {
+        match choice {
+            ProviderChoice::Opencode => Some(crate::provider_catalog::OPENCODE_PROFILE),
+            ProviderChoice::OpencodeGo => Some(crate::provider_catalog::OPENCODE_GO_PROFILE),
+            ProviderChoice::Cpamc => Some(crate::provider_catalog::CPAMC_PROFILE),
         ProviderChoice::Zai => Some(crate::provider_catalog::ZAI_PROFILE),
         ProviderChoice::Kimi => Some(crate::provider_catalog::KIMI_PROFILE),
         ProviderChoice::Ai302 => Some(crate::provider_catalog::AI302_PROFILE),
@@ -169,12 +173,13 @@ pub fn profile_for_choice(choice: &ProviderChoice) -> Option<OpenAiCompatiblePro
             Some(crate::provider_catalog::ALIBABA_CODING_PLAN_PROFILE)
         }
         ProviderChoice::OpenaiCompatible => Some(crate::provider_catalog::OPENAI_COMPAT_PROFILE),
+        ProviderChoice::Cpamc => Some(crate::provider_catalog::CPAMC_PROFILE),
         _ => None,
+        }
     }
-}
 
-pub fn login_provider_for_choice(choice: &ProviderChoice) -> Option<LoginProviderDescriptor> {
-    match choice {
+    pub fn login_provider_for_choice(choice: &ProviderChoice) -> Option<LoginProviderDescriptor> {
+        match choice {
         ProviderChoice::Jcode => Some(crate::provider_catalog::JCODE_LOGIN_PROVIDER),
         ProviderChoice::Claude | ProviderChoice::ClaudeSubprocess => {
             Some(crate::provider_catalog::CLAUDE_LOGIN_PROVIDER)
@@ -214,6 +219,7 @@ pub fn login_provider_for_choice(choice: &ProviderChoice) -> Option<LoginProvide
         ProviderChoice::OpenaiCompatible => {
             Some(crate::provider_catalog::OPENAI_COMPAT_LOGIN_PROVIDER)
         }
+        ProviderChoice::Cpamc => Some(crate::provider_catalog::CPAMC_LOGIN_PROVIDER),
         ProviderChoice::Cursor => Some(crate::provider_catalog::CURSOR_LOGIN_PROVIDER),
         ProviderChoice::Copilot => Some(crate::provider_catalog::COPILOT_LOGIN_PROVIDER),
         ProviderChoice::Gemini => Some(crate::provider_catalog::GEMINI_LOGIN_PROVIDER),
@@ -234,6 +240,7 @@ pub fn choice_for_login_provider(provider: LoginProviderDescriptor) -> Option<Pr
         LoginProviderTarget::OpenAiCompatible(profile) => [
             ProviderChoice::Opencode,
             ProviderChoice::OpencodeGo,
+            ProviderChoice::Cpamc,
             ProviderChoice::Zai,
             ProviderChoice::Kimi,
             ProviderChoice::Ai302,

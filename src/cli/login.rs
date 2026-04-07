@@ -97,7 +97,9 @@ pub async fn run_login_provider(
         LoginProviderTarget::OpenAi => login_openai_flow(account_label).await?,
         LoginProviderTarget::OpenRouter => login_openrouter_flow()?,
         LoginProviderTarget::Azure => login_azure_flow()?,
-        LoginProviderTarget::OpenAiCompatible(profile) => login_openai_compatible_flow(&profile)?,
+        LoginProviderTarget::OpenAiCompatible(profile) => {
+            login_openai_compatible_flow(&profile, account_label).await?;
+        }
         LoginProviderTarget::Cursor => login_cursor_flow()?,
         LoginProviderTarget::Copilot => login_copilot_flow()?,
         LoginProviderTarget::Gemini => login_gemini_flow().await?,
@@ -317,7 +319,10 @@ fn login_azure_flow() -> Result<()> {
     Ok(())
 }
 
-fn login_openai_compatible_flow(profile: &OpenAiCompatibleProfile) -> Result<()> {
+async fn login_openai_compatible_flow(
+    profile: &OpenAiCompatibleProfile,
+    provided_key: Option<&str>,
+) -> Result<()> {
     let resolved = resolve_openai_compatible_profile(*profile);
 
     eprintln!("Setting up {}...", resolved.display_name);
@@ -325,48 +330,105 @@ fn login_openai_compatible_flow(profile: &OpenAiCompatibleProfile) -> Result<()>
     eprintln!("Endpoint: {}", resolved.api_base);
 
     if resolved.requires_api_key {
-        eprintln!("API key env variable: {}\n", resolved.api_key_env);
-        eprint!("Paste your {} API key: ", resolved.display_name);
-        io::stdout().flush()?;
+        let key = if let Some(k) = provided_key {
+            k.trim().to_string()
+        } else {
+            eprintln!("API key env variable: {}\n", resolved.api_key_env);
+            eprint!("Paste your {} API key: ", resolved.display_name);
+            io::stdout().flush()?;
 
-        let key = read_secret_line()?;
-        if key.is_empty() {
-            anyhow::bail!("No API key provided.");
-        }
+            let k = read_secret_line()?;
+            if k.is_empty() {
+                anyhow::bail!("No API key provided.");
+            }
+            k
+        };
 
         save_named_api_key(&resolved.env_file, &resolved.api_key_env, &key)?;
         eprintln!("\nSuccessfully saved {} API key!", resolved.display_name);
+        let profile_copy = *profile;
+        let _ = tokio::spawn(async move {
+            crate::provider_catalog::apply_openai_compatible_profile_env(Some(profile_copy));
+            if let Ok(provider) = crate::provider::openrouter::OpenRouterProvider::new() {
+                let _ = provider.prefetch_models().await;
+            }
+        });
     } else {
         eprintln!("This provider uses a local OpenAI-compatible endpoint.");
         eprintln!(
             "An API key is optional here. Press Enter to skip if your local server does not require one.\n"
         );
-        eprint!("Optional {} API key: ", resolved.display_name);
-        io::stdout().flush()?;
-
-        let key = read_secret_line()?;
-        crate::provider_catalog::save_env_value_to_env_file(
-            OPENAI_COMPAT_LOCAL_ENABLED_ENV,
-            &resolved.env_file,
-            Some("1"),
-        )?;
-        if key.trim().is_empty() {
+        if let Some(k) = provided_key {
+            // Provided key for local endpoint
             crate::provider_catalog::save_env_value_to_env_file(
-                &resolved.api_key_env,
+                OPENAI_COMPAT_LOCAL_ENABLED_ENV,
                 &resolved.env_file,
-                None,
+                Some("1"),
             )?;
-            eprintln!("\nSaved {} local endpoint setup.", resolved.display_name);
+            if k.trim().is_empty() {
+                crate::provider_catalog::save_env_value_to_env_file(
+                    &resolved.api_key_env,
+                    &resolved.env_file,
+                    None,
+                )?;
+                eprintln!("\nSaved {} local endpoint setup.", resolved.display_name);
+                let profile_copy = *profile;
+                let _ = tokio::spawn(async move {
+                    crate::provider_catalog::apply_openai_compatible_profile_env(Some(profile_copy));
+                    if let Ok(provider) = crate::provider::openrouter::OpenRouterProvider::new() {
+                        let _ = provider.prefetch_models().await;
+                    }
+                });
+            } else {
+                crate::provider_catalog::save_env_value_to_env_file(
+                    &resolved.api_key_env,
+                    &resolved.env_file,
+                    Some(k.trim()),
+                )?;
+                eprintln!(
+                    "\nSaved {} local endpoint setup and optional API key.",
+                    resolved.display_name
+                );
+                let profile_copy = *profile;
+                let _ = tokio::spawn(async move {
+                    crate::provider_catalog::apply_openai_compatible_profile_env(Some(profile_copy));
+                    if let Ok(provider) = crate::provider::openrouter::OpenRouterProvider::new() {
+                        let _ = provider.prefetch_models().await;
+                    }
+                });
+            }
         } else {
-            crate::provider_catalog::save_env_value_to_env_file(
-                &resolved.api_key_env,
-                &resolved.env_file,
-                Some(key.trim()),
-            )?;
+            eprintln!("This provider uses a local OpenAI-compatible endpoint.");
             eprintln!(
-                "\nSaved {} local endpoint setup and optional API key.",
-                resolved.display_name
+                "An API key is optional here. Press Enter to skip if your local server does not require one.\n"
             );
+            eprint!("Optional {} API key: ", resolved.display_name);
+            io::stdout().flush()?;
+
+            let key = read_secret_line()?;
+            crate::provider_catalog::save_env_value_to_env_file(
+                OPENAI_COMPAT_LOCAL_ENABLED_ENV,
+                &resolved.env_file,
+                Some("1"),
+            )?;
+            if key.trim().is_empty() {
+                crate::provider_catalog::save_env_value_to_env_file(
+                    &resolved.api_key_env,
+                    &resolved.env_file,
+                    None,
+                )?;
+                eprintln!("\nSaved {} local endpoint setup.", resolved.display_name);
+            } else {
+                crate::provider_catalog::save_env_value_to_env_file(
+                    &resolved.api_key_env,
+                    &resolved.env_file,
+                    Some(key.trim()),
+                )?;
+                eprintln!(
+                    "\nSaved {} local endpoint setup and optional API key.",
+                    resolved.display_name
+                );
+            }
         }
     }
 

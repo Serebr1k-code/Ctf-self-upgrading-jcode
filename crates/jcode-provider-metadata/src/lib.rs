@@ -433,20 +433,31 @@ pub const ALIBABA_CODING_PLAN_PROFILE: OpenAiCompatibleProfile = OpenAiCompatibl
     requires_api_key: true,
 };
 
-pub const OPENAI_COMPAT_PROFILE: OpenAiCompatibleProfile = OpenAiCompatibleProfile {
-    id: "openai-compatible",
-    display_name: "OpenAI-compatible",
-    api_base: "https://api.openai.com/v1",
-    api_key_env: "OPENAI_COMPAT_API_KEY",
-    env_file: "openai-compatible.env",
-    setup_url: "https://opencode.ai/docs/providers#custom-providers",
-    default_model: None,
-    requires_api_key: true,
-};
+    pub const OPENAI_COMPAT_PROFILE: OpenAiCompatibleProfile = OpenAiCompatibleProfile {
+        id: "openai-compatible",
+        display_name: "OpenAI-compatible",
+        api_base: "https://api.openai.com/v1",
+        api_key_env: "OPENAI_COMPAT_API_KEY",
+        env_file: "openai-compatible.env",
+        setup_url: "https://opencode.ai/docs/providers#custom-providers",
+        default_model: None,
+        requires_api_key: true,
+    };
 
-const OPENAI_COMPAT_PROFILES: [OpenAiCompatibleProfile; 28] = [
-    OPENCODE_PROFILE,
-    OPENCODE_GO_PROFILE,
+    pub const CPAMC_PROFILE: OpenAiCompatibleProfile = OpenAiCompatibleProfile {
+        id: "cpamc",
+        display_name: "CPAMC Proxy",
+        api_base: "https://cla2.de.snnlab.ru/v1",
+        api_key_env: "CPAMC_API_KEY",
+        env_file: "cpamc.env",
+        setup_url: "https://cla2.de.snnlab.ru/",
+        default_model: None,
+        requires_api_key: true,
+    };
+
+    const OPENAI_COMPAT_PROFILES: [OpenAiCompatibleProfile; 29] = [
+        OPENCODE_PROFILE,
+        OPENCODE_GO_PROFILE,
     ZAI_PROFILE,
     KIMI_PROFILE,
     CHUTES_PROFILE,
@@ -472,8 +483,9 @@ const OPENAI_COMPAT_PROFILES: [OpenAiCompatibleProfile; 28] = [
     XAI_PROFILE,
     LMSTUDIO_PROFILE,
     OLLAMA_PROFILE,
-    OPENAI_COMPAT_PROFILE,
-];
+        OPENAI_COMPAT_PROFILE,
+        CPAMC_PROFILE,
+    ];
 
 pub const CLAUDE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
     id: "claude",
@@ -553,7 +565,7 @@ pub const AZURE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescripto
     order: LoginProviderSurfaceOrder::new(Some(5), None, None, None, Some(4)),
 };
 
-pub const OPENCODE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
+    pub const OPENCODE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
     id: "opencode",
     display_name: "OpenCode Zen",
     auth_kind: LoginProviderAuthKind::ApiKey,
@@ -564,7 +576,20 @@ pub const OPENCODE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescri
     recommended: false,
     target: LoginProviderTarget::OpenAiCompatible(OPENCODE_PROFILE),
     order: LoginProviderSurfaceOrder::new(Some(5), Some(4), Some(5), Some(4), Some(4)),
-};
+    };
+
+    pub const CPAMC_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
+        id: "cpamc",
+        display_name: "CPAMC Proxy",
+        auth_kind: LoginProviderAuthKind::ApiKey,
+        auth_state_key: LoginProviderAuthStateKey::OpenRouterLike,
+        auth_status_method: "API key",
+        aliases: &[],
+        menu_detail: "API key",
+        recommended: false,
+        target: LoginProviderTarget::OpenAiCompatible(CPAMC_PROFILE),
+        order: LoginProviderSurfaceOrder::new(Some(6), Some(6), Some(6), Some(6), Some(6)),
+    };
 
 pub const OPENCODE_GO_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescriptor {
     id: "opencode-go",
@@ -988,7 +1013,7 @@ pub const GOOGLE_LOGIN_PROVIDER: LoginProviderDescriptor = LoginProviderDescript
     order: LoginProviderSurfaceOrder::new(Some(13), None, None, None, None),
 };
 
-const LOGIN_PROVIDERS: [LoginProviderDescriptor; 39] = [
+    const LOGIN_PROVIDERS: [LoginProviderDescriptor; 40] = [
     AUTO_IMPORT_LOGIN_PROVIDER,
     CLAUDE_LOGIN_PROVIDER,
     OPENAI_LOGIN_PROVIDER,
@@ -997,6 +1022,7 @@ const LOGIN_PROVIDERS: [LoginProviderDescriptor; 39] = [
     AZURE_LOGIN_PROVIDER,
     OPENCODE_LOGIN_PROVIDER,
     OPENCODE_GO_LOGIN_PROVIDER,
+    CPAMC_LOGIN_PROVIDER,
     ZAI_LOGIN_PROVIDER,
     KIMI_LOGIN_PROVIDER,
     CHUTES_LOGIN_PROVIDER,

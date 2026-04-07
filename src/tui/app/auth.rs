@@ -3024,6 +3024,16 @@ impl App {
                             if let Some(default_model) = default_model.as_deref() {
                                 crate::env::set_var("JCODE_OPENROUTER_MODEL", default_model);
                             }
+                            let profile_copy = profile;
+                            let _ = tokio::spawn(async move {
+                                crate::provider_catalog::apply_openai_compatible_profile_env(Some(
+                                    profile_copy,
+                                ));
+                                if let Ok(provider) = crate::provider::openrouter::OpenRouterProvider::new()
+                                {
+                                    let _ = provider.prefetch_models().await;
+                                }
+                            });
                         }
 
                         let model_hint = default_model
